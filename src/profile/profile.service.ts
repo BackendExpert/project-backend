@@ -62,6 +62,7 @@ export class ProfileService {
         profileImage,
         ipAddress: string,
         location: any,
+        userAgent: string | null
     ) {
         const profile = await this.profileModel.findOne({
             userId: user.id,
@@ -136,7 +137,7 @@ export class ProfileService {
             SubAuditlogTypes.PROFILE_UPDATE,
             {
                 ipAddress,
-                userAgent: undefined,
+                userAgent: userAgent || undefined,
                 description: `Updated profile fields: ${Object.keys(dto).join(", ")}`,
             }
         );

@@ -14,7 +14,7 @@ export enum AccountStatus {
 
 @Schema({ timestamps: true, collection: 'users' })
 export class User {
-    @Prop({ required: true, unique: true})
+    @Prop({ required: true, unique: true })
     username!: string;
 
     @Prop({ required: true, unique: true, lowercase: true, trim: true })
@@ -26,19 +26,16 @@ export class User {
     @Prop({ required: true, type: Types.ObjectId, ref: 'Role' })
     roleId!: Types.ObjectId;
 
-    @Prop({ type: Types.ObjectId, ref: 'Location' })
-    location_energy!: Types.ObjectId;
-
     @Prop({ required: true, enum: AccountStatus, default: AccountStatus.PENDING })
     accountStatus!: AccountStatus;
 
     @Prop({ default: false })
     emailVerified!: boolean;
 
-    @Prop({ type: Date })
+    @Prop({ type: Date, default: new Date })
     createdAt?: Date;
 
-    @Prop({ type: Date })
+    @Prop({ type: Date, default: new Date })
     updatedAt?: Date;
 }
 

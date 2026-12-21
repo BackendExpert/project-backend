@@ -35,12 +35,14 @@ export class ProfileController {
         @CurrentUser() user: AuthenticatedUser,
         @Body() dto: UpdateProfileDto,
         @UploadedFile() profileImage: any,
-        @Req() req: Request,
+        @Req() request: Request,
     ) {
-        const ipAddress = getClientIp(req);
-        const location = await getLocationFromIp(req);
+        const ipAddress = getClientIp(request);
+        const location = await getLocationFromIp(request);
+        const userAgent = request.headers['user-agent'] || null
 
-        return this.profileService.UpdateProfile(user, dto, profileImage, ipAddress, location)
+
+        return this.profileService.UpdateProfile(user, dto, profileImage, ipAddress, location, userAgent)
     }
 
     @Post('/update-password')
