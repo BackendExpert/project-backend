@@ -268,6 +268,75 @@ export class AuthService {
         ipAddress: string,
         userAgent: string,
     ) {
-            
+        const user = await this.userModel.findOne({ email: dto.email })
+
+        if (!user) {
+            throw new NotFoundException("The User cannot be found")
+        }
+
+        if (!user.emailVerified) {
+            throw new ConflictException("The Email is Not Verified")
+        }
+
+        const isPasswordValid = await this.verifyPassword(
+            dto.password,
+            user.passwordHash || ""
+        );
+
+        if (!isPasswordValid) {
+            throw new ConflictException("Invalid Email or Password");
+        }
+
+        if (user.accountStatus !== "ACTIVE") {
+            throw new ConflictException("The User Account is Not Active");
+        }
+
+
+        const currntUserRole = await this.roleModel.findById(user.roleId)
+
+        if (!currntUserRole) {
+            throw new NotFoundException("The Role Cannot be found")
+        }
+
+        const userData = {
+            username: user.username,
+            email: user.email,
+            role: user.roleId,
+            roleName: currntUserRole.role,
+            accountStatus: user.accountStatus
+        };
+
+        const accessToken = await this.createAccessToken(user);
+
+        const refreshToken = await this.createToken(user.email);
+
+        await this.tokenModel.create({
+            user: user._id,
+            type: TokenTypes.REFRESH_TOKEN,
+            tokenHash: refreshToken.tokenHash,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            isUsed: false,
+            ipAddress,
+            userAgent,
+        });
+
+        await this.auditlogService.create(
+            user.id,
+            AuditlogTypes.AUTH,
+            SubAuditlogTypes.AUTH_LOGIN,
+            {
+                ipAddress,
+                userAgent: userAgent || undefined,
+                description: `User login successful. Device ID: ${deviceId}`,
+            }
+        );
+
+        return {
+            success: true,
+            message: "Login Successful",
+            user: userData,
+            accessToken,
+            refreshToken: refreshToken.token,
+        };
     }
 }

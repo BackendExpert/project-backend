@@ -7,6 +7,7 @@ export type TokenDocument = HydratedDocument<Token>;
 export enum TokenTypes {
     EMAIL_VERIFY = "EMAIL_VERIFY",
     PASSWORD_RESET = 'PASSWORD_RESET',
+    REFRESH_TOKEN = "REFRESH_TOKEN",
     LOGIN = 'LOGIN',
 }
 
