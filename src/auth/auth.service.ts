@@ -12,6 +12,7 @@ import { RegistationDTO } from "./dtos/regiataion.dto";
 import { AuditlogTypes, SubAuditlogTypes } from "src/auditlog/schema/auditlog.schema";
 import { EmailVerifyDto } from "./dtos/email-verify.dto";
 import { JwtService } from "@nestjs/jwt";
+import { LoginDto } from "./dtos/login.dto";
 
 @Injectable()
 export class AuthService {
@@ -95,6 +96,34 @@ export class AuthService {
         return timingSafeEqual(tokenHash, storedHash);
     }
 
+    private async decodeToken(token: string): Promise<{
+        email: string;
+        nonce: string;
+        createdAt: number;
+    } | null> {
+        try {
+            const decoded = JSON.parse(
+                Buffer.from(token, "base64url").toString("utf-8")
+            );
+
+            if (
+                typeof decoded.email !== "string" ||
+                typeof decoded.nonce !== "string" ||
+                typeof decoded.createdAt !== "number"
+            ) {
+                return null;
+            }
+
+            return {
+                email: decoded.email,
+                nonce: decoded.nonce,
+                createdAt: decoded.createdAt,
+            };
+        } catch {
+            return null;
+        }
+    }
+
 
     async registation(
         dto: RegistationDTO,
@@ -164,6 +193,81 @@ export class AuthService {
         ipAddress: string,
         userAgent: string,
     ) {
+        const decodedToken = await this.decodeToken(dto.token);
 
+        if (!decodedToken) {
+            throw new ConflictException("Invalid Verification Token");
+        }
+
+        const { email, nonce, createdAt } = decodedToken;
+
+        if (!email || !nonce || !Number.isFinite(createdAt) || createdAt > Date.now()) {
+            throw new ConflictException("Invalid Verification Token");
+        }
+
+        const user = await this.userModel.findOne({ email });
+
+        if (!user) {
+            throw new NotFoundException("User Not Found");
+        }
+
+        if (user.emailVerified) {
+            throw new ConflictException("Email Already Verified");
+        }
+
+        const tokenHash = createHash("sha256")
+            .update(dto.token)
+            .digest("hex");
+
+        const storedToken = await this.tokenModel.findOne({
+            user: user._id,
+            type: TokenTypes.EMAIL_VERIFY,
+            tokenHash,
+            isUsed: false,
+            expiresAt: { $gt: new Date() },
+        });
+
+        if (!storedToken) {
+            throw new ConflictException("Invalid or Expired Verification Token");
+        }
+
+
+        storedToken.isUsed = true;
+        storedToken.usedAt = new Date();
+
+        await storedToken.save();
+
+        user.emailVerified = true;
+        await user.save();
+
+        await this.auditlogService.create(
+            user.id,
+            AuditlogTypes.AUTH,
+            SubAuditlogTypes.AUTH_REGISTER,
+            {
+                ipAddress,
+                userAgent: userAgent || undefined,
+                description: "Email address verified successfully",
+            }
+        );
+
+        await this.emailService.sendWelcomeEmail(
+            user.email,
+            user.username
+        );
+
+        return {
+            success: true,
+            message: "Email Verification Successful",
+        };
+    }
+
+    async Login(
+        dto: LoginDto,
+        deviceId: string,
+        ipAddress: string,
+        userAgent: string,
+    ) {
+            
     }
 }
