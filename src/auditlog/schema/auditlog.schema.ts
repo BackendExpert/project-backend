@@ -1,4 +1,3 @@
-
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 
@@ -6,6 +5,8 @@ export type AuditLogDocument = HydratedDocument<AuditLog>;
 
 export enum AuditlogTypes {
     AUTH = 'AUTH',
+    PROFILE = 'PROFILE',
+    NOTIFICATION = 'NOTIFICATION',
 }
 
 export enum SubAuditlogTypes {
@@ -16,6 +17,12 @@ export enum SubAuditlogTypes {
     AUTH_PASSWORD_RESET = 'PASSWORD_RESET',
     AUTH_TOKEN_REFRESH = 'TOKEN_REFRESH',
     AUTH_FAILED_LOGIN = 'FAILED_LOGIN',
+
+    PROFILE_UPDATE = 'PROFILE_UPDATE',
+    PROFILE_IMAGE_UPDATE = 'PROFILE_IMAGE_UPDATE',
+
+    NOTIFICATION_CREATE = 'NOTIFICATION_CREATE',
+    NOTIFICATION_READ = 'NOTIFICATION_READ',
 }
 
 @Schema({ timestamps: true, collection: 'auditlog' })

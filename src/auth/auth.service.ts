@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
 import { AuditLogService } from "src/auditlog/auditlog.service";
@@ -8,6 +8,7 @@ import { User, UserDocument } from "src/users/users.schema";
 import bcrypt from 'bcrypt'
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import { Token, TokenDocument } from "./schemas/token.schema";
+import { RegistationDTO } from "./dtos/regiataion.dto";
 
 @Injectable()
 export class AuthService {
@@ -74,4 +75,32 @@ export class AuthService {
         return timingSafeEqual(tokenHash, storedHash);
     }
 
+
+    async registation (
+        dto: RegistationDTO,
+        deviceId: string,
+        ipAddress: string,
+        userAgent: string,
+    ) {
+        const user = await this.userModel.findOne({ email: dto.email })
+
+        if(user) {
+            throw new ConflictException("The User already have an account")
+        }
+
+        const hashpass = await this.hashPassword(dto.password)
+
+        const userRole = await this.roleModel.findOne({ role: "USER" })
+
+        if(!userRole) {
+            throw new NotFoundException("The User Role Cannot be found")
+        }
+
+        const create_user = await this.userModel.create({
+            
+        })
+
+
+
+    }
 }
